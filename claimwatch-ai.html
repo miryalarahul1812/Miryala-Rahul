@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClaimWatch AI — Insurance Fraud Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1e2530;
+    --accent: #00e5ff;
+    --accent2: #ff4444;
+    --accent3: #ffd166;
+    --green: #00ff88;
+    --text: #e8eaf0;
+    --muted: #5a6070;
+    --radius: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid effect */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ---- HEADER ---- */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,12,16,0.92);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), #0080ff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .logo span { color: var(--accent); }
+
+  nav { display: flex; gap: 6px; }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .nav-btn:hover, .nav-btn.active {
+    color: var(--accent);
+    background: rgba(0,229,255,0.08);
+  }
+
+  .status-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--green);
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* ---- MAIN LAYOUT ---- */
+  main {
+    position: relative; z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px;
+  }
+
+  /* ---- TABS ---- */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---- DASHBOARD ---- */
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+    letter-spacing: -1px;
+  }
+
+  .page-subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 28px;
+  }
+
+  /* Stats cards */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--accent); }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--card-accent, var(--accent));
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-change {
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .stat-change.up { color: var(--accent2); }
+  .stat-change.down { color: var(--green); }
+
+  /* Grid panels */
+  .panel-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .panel-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-live { background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+  .badge-info { background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid rgba(0,229,255,0.2); }
+  .badge-warn { background: rgba(255,68,68,0.1); color: var(--accent2); border: 1px solid rgba(255,68,68,0.2); }
+
+  /* Claims table */
+  .claims-table { width: 100%; border-collapse: collapse; }
+  .claims-table th {
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .claims-table td {
+    padding: 12px 20px;
+    font-size: 0.84rem;
+    border-bottom: 1px solid rgba(30,37,48,0.5);
+    vertical-align: middle;
+  }
+
+  .claims-table tr:last-child td { border-bottom: none; }
+  .claims-table tr:hover td { background: rgba(0,229,255,0.02); }
+
+  .risk-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+
+  .risk-high { background: rgba(255,68,68,0.15); color: #ff6b6b; border: 1px solid rgba(255,68,68,0.25); }
+  .risk-medium { background: rgba(255,209,102,0.15); color: var(--accent3); border: 1px solid rgba(255,209,102,0.25); }
+  .risk-low { background: rgba(0,255,136,0.12); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+
+  /* Risk distribution */
+  .risk-chart { padding: 20px; }
+
+  .risk-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .risk-bar-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    width: 60px;
+    text-transform: uppercase;
+  }
+
+  .risk-bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .risk-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .risk-bar-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    width: 36px;
+    text-align: right;
+  }
+
+  /* ---- ANALYZE CLAIM ---- */
+  .analyze-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .form-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .form-body { padding: 24px; }
+
+  .form-group { margin-bottom: 18px; }
+
+  .form-label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.08);
+  }
+
+  .form-select option { background: var(--surface2); }
+  .form-textarea { resize: vertical; min-height: 90px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .submit-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #0080ff);
+    border: none;
+    border-radius: 8px;
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,229,255,0.25); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Result panel */
+  .result-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .result-placeholder {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .result-placeholder-icon {
+    font-size: 3rem;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+
+  .result-placeholder p {
+    font-size: 0.88rem;
+    line-height: 1.6;
+  }
+
+  .result-body { padding: 24px; flex: 1; }
+
+  /* Risk meter */
+  .risk-meter-container {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .risk-score-display {
+    font-family: 'Syne', sans-serif;
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .risk-score-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+
+  .risk-verdict {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-top: 12px;
+    letter-spacing: 0.3px;
+  }
+
+  .verdict-fraud { background: rgba(255,68,68,0.15); color: #ff6b6b; border: 1px solid rgba(255,68,68,0.3); }
+  .verdict-suspicious { background: rgba(255,209,102,0.15); color: var(--accent3); border: 1px solid rgba(255,209,102,0.3); }
+  .verdict-legitimate { background: rgba(0,255,136,0.12); color: var(--green); border: 1px solid rgba(0,255,136,0.25); }
+
+  /* Progress arc */
+  .arc-svg { width: 140px; height: 80px; }
+
+  .factor-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.83rem;
+  }
+
+  .factor-row:last-child { border-bottom: none; }
+
+  .factor-name { color: var(--muted); }
+
+  .factor-score {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+  }
+
+  .ai-explanation {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    padding: 14px 16px;
+    margin-top: 16px;
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: #b0b8c8;
+  }
+
+  /* Loading spinner */
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid rgba(0,0,0,0.2);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- ANALYTICS ---- */
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .chart-body { padding: 20px; }
+
+  .mini-bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 80px;
+    margin-top: 12px;
+  }
+
+  .mini-bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(to top, var(--accent), rgba(0,229,255,0.3));
+    transition: height 0.8s ease;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .mini-bar:hover::after {
+    content: attr(data-val);
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .model-metrics { padding: 4px 0; }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.84rem;
+  }
+
+  .metric-row:last-child { border-bottom: none; }
+
+  .metric-bar-wrap { display: flex; align-items: center; gap: 10px; flex: 1; margin: 0 16px; }
+  .metric-bar-bg { flex: 1; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .metric-bar-val { height: 100%; background: linear-gradient(90deg, var(--accent), #0080ff); border-radius: 3px; }
+  .metric-num { font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--accent); width: 44px; text-align: right; }
+
+  /* ---- REPORTS ---- */
+  .reports-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .report-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+  }
+
+  .report-card:hover {
+    border-color: var(--accent);
+    transform: translateX(4px);
+  }
+
+  .report-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .report-info { flex: 1; }
+  .report-title { font-family: 'Syne', sans-serif; font-size: 0.92rem; font-weight: 700; margin-bottom: 3px; }
+  .report-meta { font-size: 0.78rem; color: var(--muted); }
+  .report-status { font-family: 'DM Mono', monospace; font-size: 0.7rem; }
+
+  /* ---- SCROLLBAR ---- */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ---- NOTIFICATION TOAST ---- */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 0.84rem;
+    z-index: 999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    max-width: 320px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-title { font-family: 'Syne', sans-serif; font-weight: 700; margin-bottom: 3px; }
+
+  /* responsive */
+  @media (max-width: 1024px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .panel-grid { grid-template-columns: 1fr; }
+    .analyze-grid { grid-template-columns: 1fr; }
+    .analytics-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🛡️</div>
+    Claim<span>Watch</span> AI
+  </div>
+  <nav>
+    <button class="nav-btn active" onclick="switchTab('dashboard', this)">Dashboard</button>
+    <button class="nav-btn" onclick="switchTab('analyze', this)">Analyze Claim</button>
+    <button class="nav-btn" onclick="switchTab('analytics', this)">Analytics</button>
+    <button class="nav-btn" onclick="switchTab('reports', this)">Reports</button>
+  </nav>
+  <div class="status-badge">
+    <div class="status-dot"></div>
+    Model Active
+  </div>
+</header>
+
+<main>
+
+  <!-- DASHBOARD TAB -->
+  <div id="tab-dashboard" class="tab-content active">
+    <div class="page-title">Fraud Intelligence Dashboard</div>
+    <div class="page-subtitle">Real-time monitoring · XGBoost + Random Forest ensemble · Updated every 60s</div>
+
+    <div class="stats-grid">
+      <div class="stat-card" style="--card-accent: var(--accent2)">
+        <div class="stat-label">High Risk Claims</div>
+        <div class="stat-value" style="color:var(--accent2)">247</div>
+        <div class="stat-change up">↑ 12% this week</div>
+      </div>
+      <div class="stat-card" style="--card-accent: var(--accent3)">
+        <div class="stat-label">Pending Review</div>
+        <div class="stat-value" style="color:var(--accent3)">89</div>
+        <div class="stat-change">Avg response: 4.2h</div>
+      </div>
+      <div class="stat-card" style="--card-accent: var(--green)">
+        <div class="stat-label">Cleared Today</div>
+        <div class="stat-value" style="color:var(--green)">1,342</div>
+        <div class="stat-change down">↓ 3% fraud rate</div>
+      </div>
+      <div class="stat-card" style="--card-accent: var(--accent)">
+        <div class="stat-label">Savings Prevented</div>
+        <div class="stat-value" style="color:var(--accent)">$4.2M</div>
+        <div class="stat-change">This quarter</div>
+      </div>
+    </div>
+
+    <div class="panel-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Recent Claims</div>
+          <span class="panel-badge badge-live">● Live Feed</span>
+        </div>
+        <table class="claims-table">
+          <thead>
+            <tr>
+              <th>Claim ID</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Risk Score</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="claims-tbody">
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Risk Distribution</div>
+          <span class="panel-badge badge-info">Today</span>
+        </div>
+        <div class="risk-chart">
+          <div class="risk-bar-row">
+            <div class="risk-bar-label">High</div>
+            <div class="risk-bar-track">
+              <div class="risk-bar-fill" style="width:15%;background:var(--accent2)"></div>
+            </div>
+            <div class="risk-bar-pct" style="color:var(--accent2)">15%</div>
+          </div>
+          <div class="risk-bar-row">
+            <div class="risk-bar-label">Medium</div>
+            <div class="risk-bar-track">
+              <div class="risk-bar-fill" style="width:28%;background:var(--accent3)"></div>
+            </div>
+            <div class="risk-bar-pct" style="color:var(--accent3)">28%</div>
+          </div>
+          <div class="risk-bar-row">
+            <div class="risk-bar-label">Low</div>
+            <div class="risk-bar-track">
+              <div class="risk-bar-fill" style="width:57%;background:var(--green)"></div>
+            </div>
+            <div class="risk-bar-pct" style="color:var(--green)">57%</div>
+          </div>
+
+          <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border)">
+            <div class="stat-label" style="margin-bottom:14px">Top Fraud Indicators</div>
+            <div class="factor-row">
+              <span class="factor-name">Multiple claims in 90 days</span>
+              <span class="factor-score" style="color:var(--accent2)">High</span>
+            </div>
+            <div class="factor-row">
+              <span class="factor-name">Claim amount outlier</span>
+              <span class="factor-score" style="color:var(--accent3)">Med</span>
+            </div>
+            <div class="factor-row">
+              <span class="factor-name">New policy + large claim</span>
+              <span class="factor-score" style="color:var(--accent2)">High</span>
+            </div>
+            <div class="factor-row">
+              <span class="factor-name">Inconsistent incident details</span>
+              <span class="factor-score" style="color:var(--accent3)">Med</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYZE CLAIM TAB -->
+  <div id="tab-analyze" class="tab-content">
+    <div class="page-title">Analyze Claim</div>
+    <div class="page-subtitle">Submit claim details for AI-powered fraud assessment using ensemble ML models</div>
+
+    <div class="analyze-grid">
+      <div class="form-panel">
+        <div class="panel-header">
+          <div class="panel-title">Claim Details</div>
+          <span class="panel-badge badge-info">XGBoost + RF Ensemble</span>
+        </div>
+        <div class="form-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Claim ID</label>
+              <input class="form-input" id="f-claim-id" placeholder="CLM-2024-XXXXX" value="CLM-2024-09312">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Policy Number</label>
+              <input class="form-input" id="f-policy" placeholder="POL-XXXXXXXX" value="POL-8812934">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Claim Type</label>
+            <select class="form-select" id="f-type">
+              <option value="auto">Auto / Vehicle</option>
+              <option value="health">Health / Medical</option>
+              <option value="property">Property / Home</option>
+              <option value="life">Life Insurance</option>
+              <option value="travel">Travel</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Claim Amount ($)</label>
+              <input class="form-input" id="f-amount" type="number" placeholder="0.00" value="47500">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Policy Age (months)</label>
+              <input class="form-input" id="f-policy-age" type="number" placeholder="0" value="3">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Prior Claims (12mo)</label>
+              <input class="form-input" id="f-prior-claims" type="number" placeholder="0" value="2">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Customer Age</label>
+              <input class="form-input" id="f-cust-age" type="number" placeholder="0" value="34">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Incident Location</label>
+            <input class="form-input" id="f-location" placeholder="City, State" value="Las Vegas, NV">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Incident Description</label>
+            <textarea class="form-textarea" id="f-description" placeholder="Describe the incident in detail...">Vehicle collision on I-15 at 2:47 AM. Minimal police documentation. Third party witness unavailable. Repair estimate significantly exceeds market value of vehicle.</textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Supporting Docs</label>
+              <select class="form-select" id="f-docs">
+                <option value="none">No documentation</option>
+                <option value="partial">Partial documentation</option>
+                <option value="full">Full documentation</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Claimant History</label>
+              <select class="form-select" id="f-history">
+                <option value="clean">Clean record</option>
+                <option value="minor">Minor flags</option>
+                <option value="flagged">Previously flagged</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="submit-btn" id="analyze-btn" onclick="analyzeClaim()">
+            Run Fraud Analysis
+          </button>
+        </div>
+      </div>
+
+      <!-- Result Panel -->
+      <div class="result-panel" id="result-panel">
+        <div class="panel-header">
+          <div class="panel-title">Analysis Result</div>
+          <span class="panel-badge badge-info" id="result-badge">Awaiting Input</span>
+        </div>
+        <div id="result-placeholder" class="result-placeholder">
+          <div class="result-placeholder-icon">🔍</div>
+          <p>Submit claim details to receive AI-powered fraud risk assessment with pattern analysis and decision support.</p>
+        </div>
+        <div id="result-content" style="display:none" class="result-body">
+          <!-- Filled dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS TAB -->
+  <div id="tab-analytics" class="tab-content">
+    <div class="page-title">Model Analytics</div>
+    <div class="page-subtitle">Performance metrics, pattern analysis and model diagnostics</div>
+
+    <div class="analytics-grid">
+      <div class="chart-card">
+        <div class="panel-header">
+          <div class="panel-title">Claims Volume (7 days)</div>
+        </div>
+        <div class="chart-body">
+          <div class="mini-bar-chart" id="volume-chart"></div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;font-family:'DM Mono',monospace;font-size:0.63rem;color:var(--muted)">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="panel-header">
+          <div class="panel-title">Fraud by Type</div>
+        </div>
+        <div class="chart-body">
+          <div style="margin-top:4px">
+            <div class="risk-bar-row">
+              <div class="risk-bar-label" style="width:70px;font-size:0.65rem">Auto</div>
+              <div class="risk-bar-track"><div class="risk-bar-fill" style="width:42%;background:var(--accent)"></div></div>
+              <div class="risk-bar-pct">42%</div>
+            </div>
+            <div class="risk-bar-row">
+              <div class="risk-bar-label" style="width:70px;font-size:0.65rem">Health</div>
+              <div class="risk-bar-track"><div class="risk-bar-fill" style="width:31%;background:var(--accent3)"></div></div>
+              <div class="risk-bar-pct">31%</div>
+            </div>
+            <div class="risk-bar-row">
+              <div class="risk-bar-label" style="width:70px;font-size:0.65rem">Property</div>
+              <div class="risk-bar-track"><div class="risk-bar-fill" style="width:19%;background:var(--accent2)"></div></div>
+              <div class="risk-bar-pct">19%</div>
+            </div>
+            <div class="risk-bar-row">
+              <div class="risk-bar-label" style="width:70px;font-size:0.65rem">Other</div>
+              <div class="risk-bar-track"><div class="risk-bar-fill" style="width:8%;background:var(--muted)"></div></div>
+              <div class="risk-bar-pct">8%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="panel-header">
+          <div class="panel-title">Model Performance</div>
+          <span class="panel-badge badge-live">XGBoost v2.1</span>
+        </div>
+        <div class="chart-body model-metrics">
+          <div class="metric-row">
+            <span style="font-size:0.82rem;color:var(--muted)">Accuracy</span>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar-bg"><div class="metric-bar-val" style="width:96.4%"></div></div>
+            </div>
+            <span class="metric-num">96.4%</span>
+          </div>
+          <div class="metric-row">
+            <span style="font-size:0.82rem;color:var(--muted)">Precision</span>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar-bg"><div class="metric-bar-val" style="width:94.1%"></div></div>
+            </div>
+            <span class="metric-num">94.1%</span>
+          </div>
+          <div class="metric-row">
+            <span style="font-size:0.82rem;color:var(--muted)">Recall</span>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar-bg"><div class="metric-bar-val" style="width:91.8%"></div></div>
+            </div>
+            <span class="metric-num">91.8%</span>
+          </div>
+          <div class="metric-row">
+            <span style="font-size:0.82rem;color:var(--muted)">F1 Score</span>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar-bg"><div class="metric-bar-val" style="width:92.9%"></div></div>
+            </div>
+            <span class="metric-num">92.9%</span>
+          </div>
+          <div class="metric-row">
+            <span style="font-size:0.82rem;color:var(--muted)">AUC-ROC</span>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar-bg"><div class="metric-bar-val" style="width:98.2%"></div></div>
+            </div>
+            <span class="metric-num">0.982</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-header">
+        <div class="panel-title">Feature Importance (XGBoost)</div>
+        <span class="panel-badge badge-info">Top 8 features</span>
+      </div>
+      <div style="padding:20px">
+        <div id="feature-importance"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORTS TAB -->
+  <div id="tab-reports" class="tab-content">
+    <div class="page-title">Reports & Exports</div>
+    <div class="page-subtitle">Generate investigation reports and compliance documentation</div>
+
+    <div class="reports-list">
+      <div class="report-card" onclick="generateReport('weekly')">
+        <div class="report-icon" style="background:rgba(0,229,255,0.1)">📊</div>
+        <div class="report-info">
+          <div class="report-title">Weekly Fraud Summary</div>
+          <div class="report-meta">Auto-generated · Feb 17 – Feb 21, 2025 · 1,678 claims analyzed</div>
+        </div>
+        <span class="report-status" style="color:var(--green)">Ready</span>
+      </div>
+      <div class="report-card" onclick="generateReport('high-risk')">
+        <div class="report-icon" style="background:rgba(255,68,68,0.1)">🚨</div>
+        <div class="report-info">
+          <div class="report-title">High Risk Claims Report</div>
+          <div class="report-meta">247 high-risk claims flagged · Requires investigator review</div>
+        </div>
+        <span class="report-status" style="color:var(--accent2)">Action Required</span>
+      </div>
+      <div class="report-card" onclick="generateReport('model')">
+        <div class="report-icon" style="background:rgba(0,255,136,0.1)">🤖</div>
+        <div class="report-info">
+          <div class="report-title">Model Performance Report</div>
+          <div class="report-meta">XGBoost + RF Ensemble · Accuracy: 96.4% · Last retrained: Feb 15</div>
+        </div>
+        <span class="report-status" style="color:var(--green)">Healthy</span>
+      </div>
+      <div class="report-card" onclick="generateReport('compliance')">
+        <div class="report-icon" style="background:rgba(255,209,102,0.1)">📋</div>
+        <div class="report-info">
+          <div class="report-title">Regulatory Compliance Export</div>
+          <div class="report-meta">NAIC compliance · State insurance regulations · Full audit trail</div>
+        </div>
+        <span class="report-status" style="color:var(--accent3)">Pending</span>
+      </div>
+      <div class="report-card" onclick="generateReport('pattern')">
+        <div class="report-icon" style="background:rgba(128,0,255,0.1)">🔎</div>
+        <div class="report-info">
+          <div class="report-title">Fraud Pattern Analysis</div>
+          <div class="report-meta">Clustering analysis · Emerging patterns · Network graph export</div>
+        </div>
+        <span class="report-status" style="color:var(--accent)">Export</span>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast notification -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toast-title">Notification</div>
+  <div id="toast-msg"></div>
+</div>
+
+<script>
+// =================== TAB SWITCHING ===================
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// =================== TOAST ===================
+function showToast(title, msg, duration=3500) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// =================== SEED LIVE CLAIMS TABLE ===================
+const CLAIM_TYPES = ['Auto', 'Health', 'Property', 'Travel', 'Life'];
+const claimsData = [
+  { id: 'CLM-09305', type: 'Auto', amount: '$62,400', score: 91, verdict: 'high' },
+  { id: 'CLM-09306', type: 'Health', amount: '$12,800', score: 34, verdict: 'low' },
+  { id: 'CLM-09307', type: 'Property', amount: '$183,000', score: 76, verdict: 'medium' },
+  { id: 'CLM-09308', type: 'Auto', amount: '$8,200', score: 22, verdict: 'low' },
+  { id: 'CLM-09309', type: 'Life', amount: '$500,000', score: 88, verdict: 'high' },
+  { id: 'CLM-09310', type: 'Travel', amount: '$3,400', score: 45, verdict: 'medium' },
+  { id: 'CLM-09311', type: 'Health', amount: '$28,900', score: 67, verdict: 'medium' },
+];
+
+function renderClaimsTable() {
+  const tbody = document.getElementById('claims-tbody');
+  tbody.innerHTML = claimsData.map(c => `
+    <tr>
+      <td style="font-family:'DM Mono',monospace;font-size:0.8rem;color:var(--accent)">${c.id}</td>
+      <td style="font-size:0.82rem">${c.type}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:0.82rem">${c.amount}</td>
+      <td>
+        <span style="font-family:'DM Mono',monospace;font-size:0.82rem;color:${c.score>70?'var(--accent2)':c.score>45?'var(--accent3)':'var(--green)'}">${c.score}</span>
+        <span style="color:var(--muted);font-size:0.72rem">/100</span>
+      </td>
+      <td>
+        <span class="risk-pill risk-${c.verdict}">
+          ${c.verdict==='high'?'⚠ High Risk':c.verdict==='medium'?'~ Suspicious':'✓ Low Risk'}
+        </span>
+      </td>
+    </tr>
+  `).join('');
+}
+
+renderClaimsTable();
+
+// Simulate live feed
+setInterval(() => {
+  const types = ['Auto','Health','Property','Travel'];
+  const score = Math.floor(Math.random()*100);
+  const verdict = score>70?'high':score>45?'medium':'low';
+  const newClaim = {
+    id: 'CLM-0' + Math.floor(Math.random()*9000+1000),
+    type: types[Math.floor(Math.random()*types.length)],
+    amount: '$' + (Math.floor(Math.random()*90000+5000)).toLocaleString(),
+    score, verdict
+  };
+  claimsData.unshift(newClaim);
+  if (claimsData.length > 7) claimsData.pop();
+  renderClaimsTable();
+}, 8000);
+
+// =================== VOLUME CHART ===================
+const volumes = [142, 198, 167, 234, 189, 98, 143];
+const vchart = document.getElementById('volume-chart');
+const maxV = Math.max(...volumes);
+volumes.forEach(v => {
+  const bar = document.createElement('div');
+  bar.className = 'mini-bar';
+  bar.setAttribute('data-val', v);
+  bar.style.height = (v/maxV*100) + '%';
+  vchart.appendChild(bar);
+});
+
+// =================== FEATURE IMPORTANCE ===================
+const features = [
+  { name: 'Claim Amount vs. Policy Limit', score: 0.89 },
+  { name: 'Prior Claims Frequency', score: 0.82 },
+  { name: 'Policy Age', score: 0.76 },
+  { name: 'Incident Time (off-hours)', score: 0.71 },
+  { name: 'Documentation Completeness', score: 0.68 },
+  { name: 'Geographic Risk Zone', score: 0.61 },
+  { name: 'Claimant History Score', score: 0.57 },
+  { name: 'Claim-to-Premium Ratio', score: 0.52 },
+];
+
+const fi = document.getElementById('feature-importance');
+fi.innerHTML = features.map(f => `
+  <div class="risk-bar-row" style="margin-bottom:12px">
+    <div style="width:240px;font-size:0.83rem;color:var(--text)">${f.name}</div>
+    <div class="risk-bar-track" style="height:10px">
+      <div class="risk-bar-fill" style="width:${f.score*100}%;background:linear-gradient(90deg,var(--accent),#0080ff)"></div>
+    </div>
+    <div style="font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--accent);width:44px;text-align:right">${f.score.toFixed(2)}</div>
+  </div>
+`).join('');
+
+// =================== ML FRAUD ANALYSIS (rule-based + AI) ===================
+async function analyzeClaim() {
+  const btn = document.getElementById('analyze-btn');
+  const placeholder = document.getElementById('result-placeholder');
+  const content = document.getElementById('result-content');
+  const badge = document.getElementById('result-badge');
+
+  const data = {
+    claimId: document.getElementById('f-claim-id').value,
+    type: document.getElementById('f-type').value,
+    amount: parseFloat(document.getElementById('f-amount').value) || 0,
+    policyAge: parseInt(document.getElementById('f-policy-age').value) || 0,
+    priorClaims: parseInt(document.getElementById('f-prior-claims').value) || 0,
+    custAge: parseInt(document.getElementById('f-cust-age').value) || 0,
+    location: document.getElementById('f-location').value,
+    description: document.getElementById('f-description').value,
+    docs: document.getElementById('f-docs').value,
+    history: document.getElementById('f-history').value,
+  };
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Analyzing...';
+  placeholder.style.display = 'flex';
+  content.style.display = 'none';
+  badge.textContent = 'Processing...';
+
+  // ---- Rule-based ML simulation (Random Forest / XGBoost logic) ----
+  let score = 0;
+  const factors = [];
+
+  // Feature 1: Claim amount analysis
+  const amountScore = Math.min(data.amount / 200000, 1) * 25;
+  score += amountScore;
+  factors.push({ name: 'Claim Amount Risk', raw: amountScore, max: 25 });
+
+  // Feature 2: Policy age (new policy + large claim = red flag)
+  const policyAgeScore = data.policyAge < 6 ? 20 : data.policyAge < 12 ? 10 : 3;
+  score += policyAgeScore;
+  factors.push({ name: 'Policy Age Factor', raw: policyAgeScore, max: 20 });
+
+  // Feature 3: Prior claims frequency
+  const priorScore = Math.min(data.priorClaims * 6, 20);
+  score += priorScore;
+  factors.push({ name: 'Prior Claims Frequency', raw: priorScore, max: 20 });
+
+  // Feature 4: Documentation
+  const docScore = data.docs === 'none' ? 15 : data.docs === 'partial' ? 7 : 0;
+  score += docScore;
+  factors.push({ name: 'Documentation Gap', raw: docScore, max: 15 });
+
+  // Feature 5: Claimant history
+  const histScore = data.history === 'flagged' ? 15 : data.history === 'minor' ? 7 : 0;
+  score += histScore;
+  factors.push({ name: 'Claimant History', raw: histScore, max: 15 });
+
+  // Feature 6: Description analysis (keyword flags)
+  const descLower = data.description.toLowerCase();
+  const redFlags = ['2 am','3 am','midnight','unavailable','witness','estimate exceeds','minimal documentation','no receipt'];
+  const flagCount = redFlags.filter(f => descLower.includes(f)).length;
+  const descScore = Math.min(flagCount * 2, 5);
+  score += descScore;
+  factors.push({ name: 'Narrative Risk Signals', raw: descScore, max: 5 });
+
+  score = Math.min(Math.round(score), 100);
+  const verdict = score >= 70 ? 'fraud' : score >= 40 ? 'suspicious' : 'legitimate';
+  const verdictLabel = score >= 70 ? '⚠ HIGH RISK – Fraud Likely' : score >= 40 ? '~ Suspicious – Review Needed' : '✓ Likely Legitimate';
+  const verdictClass = score >= 70 ? 'verdict-fraud' : score >= 40 ? 'verdict-suspicious' : 'verdict-legitimate';
+  const scoreColor = score >= 70 ? 'var(--accent2)' : score >= 40 ? 'var(--accent3)' : 'var(--green)';
+
+  // ---- AI Explanation via Claude API ----
+  let explanation = 'Generating AI explanation...';
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: `You are an insurance fraud detection AI. Analyze this claim and provide a concise 2-3 sentence professional fraud risk explanation.
+
+Claim: ${data.claimId} | Type: ${data.type} | Amount: $${data.amount.toLocaleString()}
+Policy Age: ${data.policyAge} months | Prior Claims (12mo): ${data.priorClaims}
+Documentation: ${data.docs} | History: ${data.history}
+Description: ${data.description}
+Risk Score: ${score}/100 | Verdict: ${verdict}
+
+Respond with ONLY a concise explanation of why this claim has this risk level and what specific red flags (or lack thereof) drove the score. Be specific and professional. No preamble.`
+        }]
+      })
+    });
+    const aiData = await resp.json();
+    explanation = aiData.content?.[0]?.text || 'Analysis complete. Review flagged factors above.';
+  } catch(e) {
+    explanation = `Risk score ${score}/100 based on ensemble model analysis. ${score>=70?'Multiple high-risk indicators detected — recommend immediate investigator review.':score>=40?'Moderate risk indicators present — flagged for secondary review.':'Claim patterns within normal parameters.'}`;
+  }
+
+  // ---- Render result ----
+  badge.textContent = verdict === 'fraud' ? '⚠ HIGH RISK' : verdict === 'suspicious' ? '~ SUSPICIOUS' : '✓ LOW RISK';
+
+  content.innerHTML = `
+    <div class="risk-meter-container">
+      <div class="risk-score-display" style="color:${scoreColor}">${score}</div>
+      <div class="risk-score-label">Risk Score / 100</div>
+      <div class="risk-verdict ${verdictClass}">${verdictLabel}</div>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <div class="stat-label" style="margin-bottom:10px">Factor Breakdown</div>
+      ${factors.map(f => `
+        <div class="risk-bar-row" style="margin-bottom:8px">
+          <div style="width:200px;font-size:0.78rem;color:var(--muted)">${f.name}</div>
+          <div class="risk-bar-track" style="height:7px">
+            <div class="risk-bar-fill" style="width:${(f.raw/f.max)*100}%;background:${f.raw/f.max>0.7?'var(--accent2)':f.raw/f.max>0.4?'var(--accent3)':'var(--green)'}"></div>
+          </div>
+          <div style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--muted);width:36px;text-align:right">${f.raw}/${f.max}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="stat-label" style="margin-bottom:6px">AI Analysis</div>
+    <div class="ai-explanation">${explanation}</div>
+
+    <div style="margin-top:16px;display:flex;gap:10px">
+      <button onclick="showToast('Report Created','Investigation report saved to queue.')" style="flex:1;padding:9px;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);color:var(--accent);border-radius:7px;cursor:pointer;font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.5px">Save Report</button>
+      <button onclick="showToast('Escalated','Claim ${data.claimId} sent to investigator queue.')" style="flex:1;padding:9px;background:rgba(255,68,68,0.1);border:1px solid rgba(255,68,68,0.2);color:var(--accent2);border-radius:7px;cursor:pointer;font-family:'DM Mono',monospace;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.5px">Escalate</button>
+    </div>
+  `;
+
+  placeholder.style.display = 'none';
+  content.style.display = 'block';
+  btn.disabled = false;
+  btn.innerHTML = 'Run Fraud Analysis';
+
+  showToast('Analysis Complete', `Claim ${data.claimId} scored ${score}/100 — ${verdict}`);
+}
+
+// =================== REPORTS ===================
+function generateReport(type) {
+  const names = {
+    'weekly': 'Weekly Fraud Summary',
+    'high-risk': 'High Risk Claims Report',
+    'model': 'Model Performance Report',
+    'compliance': 'Regulatory Compliance Export',
+    'pattern': 'Fraud Pattern Analysis'
+  };
+  showToast('Generating Report', `${names[type]} — Export will be ready in a few seconds.`);
+}
+</script>
+</body>
+</html>
